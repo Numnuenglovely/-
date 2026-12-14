@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ElectroChem Lab - ห้องปฏิบัติการเคมีไฟฟ้า</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt (Thai) & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+        .volt-glow-green { text-shadow: 0 0 10px rgba(52, 211, 153, 0.75); }
+        .volt-glow-amber { text-shadow: 0 0 10px rgba(251, 191, 36, 0.75); }
+        .volt-glow-red   { text-shadow: 0 0 8px rgba(248, 113, 113, 0.65); }
+
+        .btn-press:active { transform: scale(0.96); }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-pop { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        /* Gas Bubble Rise Animation */
+        @keyframes bubbleRise {
+            0%   { transform: translateY(0) scale(0.7); opacity: 0; }
+            20%  { opacity: 0.9; }
+            100% { transform: translateY(-58px) scale(1.15); opacity: 0; }
+        }
+        .bubble-anim {
+            animation: bubbleRise 1.6s ease-in infinite;
+        }
+
+        /* Anode Mud Fall Animation */
+        @keyframes mudFall {
+            0%   { transform: translateY(0); opacity: 0; }
+            20%  { opacity: 0.95; }
+            100% { transform: translateY(42px); opacity: 0.7; }
+        }
+        .mud-anim {
+            animation: mudFall 2.2s linear infinite;
+        }
+
+        /* Corrosion Pulse */
+        @keyframes corrodePulse {
+            0%, 100% { opacity: 0.95; }
+            50%      { opacity: 0.5; }
+        }
+        .corrode-anim {
+            animation: corrodePulse 1.1s ease-in-out infinite;
+        }
+
+        /* Custom Range Slider */
+        input[type=range].dc-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #1e293b;
+            height: 8px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type=range].dc-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #fef3c7;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-slate-950 text-slate-100 selection:bg-cyan-500/30">
+
+    <!-- Main Mobile-First Container -->
+    <div class="w-full max-w-[480px] min-h-screen flex flex-col px-3 py-3 gap-3">
+
+        <!-- ==================== TOP HEADER ==================== -->
+        <header class="bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-sm sm:text-base font-bold text-white leading-tight truncate">ElectroChem Lab</h1>
+                    <p class="text-[10px] sm:text-[11px] text-cyan-400 font-medium truncate">ห้องปฏิบัติการเคมีไฟฟ้า</p>
+                </div>
+            </div>
+
+            <!-- Utility Buttons -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openModal('e0-modal')" class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1">
+                    <span>📖</span><span>ตาราง E°</span>
+                </button>
+                <button onclick="openModal('compare-modal')" class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1">
+                    <span>⚖️</span><span>เทียบ 2 เซลล์</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== PRIMARY MODE SWITCHER ==================== -->
+        <nav class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 shadow-md">
+            <button id="main-tab-galvanic" onclick="switchMainMode('galvanic')" class="btn-press py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-900/40">
+                <span>⚡ เซลล์กัลวานิก</span>
+                <span id="galv-progress-pill" class="text-[10px] bg-black/25 px-1.5 py-0.5 rounded-full">0/5</span>
+            </button>
+            <button id="main-tab-electrolytic" onclick="switchMainMode('electrolytic')" class="btn-press py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/60">
+                <span>🔋 เซลล์อิเล็กโทรไลต์</span>
+                <span id="elec-progress-pill" class="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded-full">0/4</span>
+            </button>
+        </nav>
+
+        <!-- ==================== SUB-MODE BAR (Mission vs Sandbox) ==================== -->
+        <div class="flex items-center justify-between gap-2 px-1">
+            <div class="inline-flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+                <button id="subtab-mission" onclick="switchSubMode('mission')" class="btn-press px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-white transition">🎯 โหมดภารกิจ</button>
+                <button id="subtab-sandbox" onclick="switchSubMode('sandbox')" class="btn-press px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">🧪 ทดลองอิสระ</button>
+            </div>
+            <!-- Shared Nano-Vision Toggle -->
+            <button id="btn-nano-global" onclick="toggleNanoVision()" class="btn-press text-[11px] font-semibold px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-300 hover:text-white">
+                <span>🔬</span><span>Nano-Vision</span>
+            </button>
+        </div>
+
+        <!-- ==================== SHARED MISSION PANEL ==================== -->
+        <section id="mission-panel" class="bg-gradient-to-br from-slate-900 to-slate-900/80 border border-cyan-500/30 rounded-2xl p-3.5 shadow-lg">
+            <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="mission-badge" class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold px-2.5 py-0.5 rounded-full">ด่าน 1/5</span>
+                    <div id="mission-stars" class="flex items-center gap-0.5 text-sm"></div>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="prevMission()" id="btn-prev-mission" class="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button onclick="nextMission()" id="btn-next-mission" class="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <h2 id="mission-title" class="text-sm font-bold text-white mb-0.5"></h2>
+            <p id="mission-desc" class="text-xs text-slate-300 leading-relaxed mb-2.5"></p>
+
+            <!-- Hint Box -->
+            <div id="hint-box" class="hidden mb-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-xs text-amber-200 flex items-start gap-2">
+                <span class="text-sm leading-none">💡</span>
+                <p id="hint-text" class="leading-relaxed"></p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="checkCurrentMission()" class="btn-press flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <span>ตรวจสอบภารกิจ (Check)</span>
+                </button>
+                <button onclick="toggleHint()" class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-medium text-xs py-2.5 px-3 rounded-xl transition">
+                    💡 คำใบ้
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ==================== MODE 1: GALVANIC CELL VIEW ===================== -->
+        <!-- ===================================================================== -->
+        <div id="galvanic-view" class="flex flex-col gap-3">
+            <!-- Lab Bench Card -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="g-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span id="g-status-text" class="text-[11px] font-medium text-emerald-400 truncate">วงจรสมบูรณ์ • กระแสไฟฟ้าไหล</span>
+                    </div>
+                    <button id="btn-salt-bridge" onclick="toggleSaltBridge()" class="btn-press text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition flex items-center gap-1 bg-indigo-500/20 border-indigo-500/40 text-indigo-300 shrink-0">
+                        <span>🌉 สะพานเกลือ: ใส่</span>
+                    </button>
+                </div>
+
+                <!-- Galvanic SVG Canvas -->
+                <div class="w-full bg-slate-950 rounded-xl border border-slate-800/80 overflow-hidden">
+                    <svg id="galv-svg" viewBox="0 0 420 278" class="w-full h-auto block select-none">
+                        <defs>
+                            <filter id="glow-yellow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                            </filter>
+                            <linearGradient id="glass-grad-g" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+                                <stop offset="25%" stop-color="#ffffff" stop-opacity="0.03"/>
+                                <stop offset="75%" stop-color="#ffffff" stop-opacity="0.02"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.13"/>
+                            </linearGradient>
+                            <path id="g-wire-ltr" d="M 95 130 L 95 42 L 325 42 L 325 130" fill="none"/>
+                            <path id="g-wire-rtl" d="M 325 130 L 325 42 L 95 42 L 95 130" fill="none"/>
+                        </defs>
+
+                        <!-- Grid -->
+                        <pattern id="grid-g" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.6"/>
+                        </pattern>
+                        <rect width="420" height="278" fill="url(#grid-g)" opacity="0.5"/>
+                        <rect x="0" y="238" width="420" height="40" fill="#0f172a"/>
+                        <line x1="0" y1="238" x2="420" y2="238" stroke="#334155" stroke-width="2"/>
+
+                        <!-- Wires -->
+                        <path d="M 95 132 L 95 42 L 152 42" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 268 42 L 325 42 L 325 132" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+
+                        <!-- Direction Arrows -->
+                        <g id="g-arrow-ltr">
+                            <text x="123" y="32" fill="#facc15" font-size="10" font-weight="700" text-anchor="middle">e⁻ ไหล →</text>
+                            <text x="297" y="32" fill="#facc15" font-size="10" font-weight="700" text-anchor="middle">e⁻ ไหล →</text>
+                        </g>
+                        <g id="g-arrow-rtl" opacity="0">
+                            <text x="123" y="32" fill="#facc15" font-size="10" font-weight="700" text-anchor="middle">← e⁻ ไหล</text>
+                            <text x="297" y="32" fill="#facc15" font-size="10" font-weight="700" text-anchor="middle">← e⁻ ไหล</text>
+                        </g>
+
+                        <!-- Animated Electrons -->
+                        <g id="g-electrons"></g>
+
+                        <!-- Digital Voltmeter -->
+                        <g transform="translate(152, 16)">
+                            <rect x="0" y="0" width="116" height="52" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                            <rect x="8" y="8" width="100" height="28" rx="5" fill="#020617" stroke="#334155" stroke-width="1"/>
+                            <text id="g-volt-text" x="58" y="28" fill="#34d399" font-size="17" font-weight="700" text-anchor="middle" class="font-mono-tech volt-glow-green">1.10 V</text>
+                            <text x="58" y="46" fill="#94a3b8" font-size="8.5" font-weight="600" text-anchor="middle">VOLTMETER (E°cell)</text>
+                            <circle cx="0" cy="26" r="4" fill="#94a3b8"/>
+                            <circle cx="116" cy="26" r="4" fill="#94a3b8"/>
+                        </g>
+
+                        <!-- Salt Bridge -->
+                        <g id="g-salt-bridge" style="transition: opacity 0.3s ease, transform 0.3s ease;">
+                            <path d="M 142 182 L 142 115 Q 142 92 165 92 L 255 92 Q 278 92 278 115 L 278 182" fill="none" stroke="#94a3b8" stroke-width="16" stroke-linecap="round" opacity="0.35"/>
+                            <path d="M 142 182 L 142 115 Q 142 92 165 92 L 255 92 Q 278 92 278 115 L 278 182" fill="none" stroke="#e0e7ff" stroke-width="10" stroke-linecap="round" opacity="0.25"/>
+                            <rect x="136" y="178" width="12" height="7" rx="3" fill="#f8fafc" opacity="0.8"/>
+                            <rect x="272" y="178" width="12" height="7" rx="3" fill="#f8fafc" opacity="0.8"/>
+                            <rect x="176" y="81" width="68" height="17" rx="5" fill="#1e1b4b" stroke="#6366f1" stroke-width="1"/>
+                            <text x="210" y="93" fill="#c7d2fe" font-size="9" font-weight="600" text-anchor="middle">KNO₃ (aq)</text>
+                            <!-- Nano Salt Ions -->
+                            <g id="g-nano-salt" opacity="0">
+                                <text id="g-nano-k" x="210" y="114" fill="#fbbf24" font-size="9.5" font-weight="700" text-anchor="middle">K⁺ → แคโทด</text>
+                                <text id="g-nano-no3" x="210" y="128" fill="#f472b6" font-size="9.5" font-weight="700" text-anchor="middle">แอโนด ← NO₃⁻</text>
+                            </g>
+                        </g>
+
+                        <!-- Left Half-Cell -->
+                        <g>
+                            <path id="g-left-sol" d="M 54 160 L 162 160 L 162 232 Q 162 236 158 236 L 58 236 Q 54 236 54 232 Z" fill="rgba(203, 213, 225, 0.25)"/>
+                            <ellipse cx="108" cy="160" rx="54" ry="4" fill="rgba(255,255,255,0.14)"/>
+                            <!-- Electrode -->
+                            <rect id="g-left-elec" x="84" y="125" width="22" height="92" rx="3" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.2" style="transition: all 0.4s ease;"/>
+                            <!-- Deposit Layer (shown when Cathode) -->
+                            <rect id="g-left-deposit" x="81" y="160" width="28" height="58" rx="4" fill="none" stroke="#fbbf24" stroke-width="3" opacity="0" style="transition: opacity 0.4s;"/>
+                            <rect x="89" y="120" width="12" height="9" rx="2" fill="#334155" stroke="#64748b" stroke-width="1"/>
+                            <text id="g-left-sym" x="95" y="150" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">Zn</text>
+                            <path d="M 52 142 L 52 232 Q 52 238 58 238 L 158 238 Q 164 238 164 232 L 164 142" fill="url(#glass-grad-g)" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                            <text id="g-left-ion" x="108" y="229" fill="#e2e8f0" font-size="10" font-weight="600" text-anchor="middle">Zn²⁺ (aq)</text>
+                            <g transform="translate(48, 246)">
+                                <rect id="g-left-badge-bg" x="0" y="0" width="120" height="23" rx="6" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+                                <text id="g-left-badge-txt" x="60" y="15" fill="#fecaca" font-size="10" font-weight="700" text-anchor="middle">แอโนด (-) • ออกซิเดชัน</text>
+                            </g>
+                            <g id="g-nano-left" opacity="0">
+                                <text id="g-nano-left-txt" x="108" y="185" fill="#fde047" font-size="9" font-weight="700" text-anchor="middle">กร่อน (เสีย e⁻)</text>
+                                <circle cx="116" cy="197" r="3" fill="#fde047" opacity="0.85"/>
+                            </g>
+                        </g>
+
+                        <!-- Right Half-Cell -->
+                        <g>
+                            <path id="g-right-sol" d="M 258 160 L 366 160 L 366 232 Q 366 236 362 236 L 262 236 Q 258 236 258 232 Z" fill="rgba(56, 189, 248, 0.45)"/>
+                            <ellipse cx="312" cy="160" rx="54" ry="4" fill="rgba(255,255,255,0.14)"/>
+                            <!-- Electrode -->
+                            <rect id="g-right-elec" x="314" y="125" width="22" height="92" rx="3" fill="#d97706" stroke="#fde68a" stroke-width="1.2" style="transition: all 0.4s ease;"/>
+                            <!-- Deposit Layer -->
+                            <rect id="g-right-deposit" x="311" y="160" width="28" height="58" rx="4" fill="none" stroke="#fbbf24" stroke-width="3" opacity="0" style="transition: opacity 0.4s;"/>
+                            <rect x="319" y="120" width="12" height="9" rx="2" fill="#334155" stroke="#64748b" stroke-width="1"/>
+                            <text id="g-right-sym" x="325" y="150" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">Cu</text>
+                            <path d="M 256 142 L 256 232 Q 256 238 262 238 L 362 238 Q 368 238 368 232 L 368 142" fill="url(#glass-grad-g)" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                            <text id="g-right-ion" x="312" y="229" fill="#e2e8f0" font-size="10" font-weight="600" text-anchor="middle">Cu²⁺ (aq)</text>
+                            <g transform="translate(252, 246)">
+                                <rect id="g-right-badge-bg" x="0" y="0" width="120" height="23" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+                                <text id="g-right-badge-txt" x="60" y="15" fill="#a7f3d0" font-size="10" font-weight="700" text-anchor="middle">แคโทด (+) • รีดักชัน</text>
+                            </g>
+                            <g id="g-nano-right" opacity="0">
+                                <text id="g-nano-right-txt" x="312" y="185" fill="#6ee7b7" font-size="9" font-weight="700" text-anchor="middle">พอกหนา (รับ e⁻)</text>
+                                <circle cx="304" cy="197" r="3" fill="#6ee7b7" opacity="0.85"/>
+                            </g>
+                        </g>
+
+                        <!-- Warning Banner -->
+                        <g id="g-warn-banner" opacity="0">
+                            <rect x="55" y="102" width="310" height="30" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="1.5" opacity="0.95"/>
+                            <text id="g-warn-txt" x="210" y="121" fill="#fca5a5" font-size="10.5" font-weight="600" text-anchor="middle">⚠️ วงจรเปิด! ไม่มีสะพานเกลือ</text>
+                        </g>
+                    </svg>
+                </div>
+            </section>
+
+            <!-- Galvanic Electrode Selectors -->
+            <section class="grid grid-cols-2 gap-2.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-300">ครึ่งเซลล์ซ้าย</span>
+                        <span id="g-left-e0" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">-0.76 V</span>
+                    </div>
+                    <div id="g-left-selector" class="grid grid-cols-4 gap-1"></div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-300">ครึ่งเซลล์ขวา</span>
+                        <span id="g-right-e0" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300">+0.34 V</span>
+                    </div>
+                    <div id="g-right-selector" class="grid grid-cols-4 gap-1"></div>
+                </div>
+            </section>
+
+            <!-- Galvanic Live Report -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg mb-4">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5"><span>📋</span> สมการเคมีและแผนภาพเซลล์</h3>
+                    <span id="g-report-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">เกิดได้เอง (E° > 0)</span>
+                </div>
+                <div id="g-report-active" class="space-y-2 text-xs">
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">E°cell = E°cathode - E°anode</div>
+                        <div id="g-rep-calc" class="font-mono-tech text-emerald-400 font-bold"></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-red-950/25 border border-red-500/25 rounded-xl p-2">
+                            <div class="text-[10px] font-semibold text-red-400">แอโนด (-) • ออกซิเดชัน</div>
+                            <div id="g-rep-anode" class="font-mono-tech text-slate-200 text-[11px]"></div>
+                        </div>
+                        <div class="bg-emerald-950/25 border border-emerald-500/25 rounded-xl p-2">
+                            <div class="text-[10px] font-semibold text-emerald-400">แคโทด (+) • รีดักชัน</div>
+                            <div id="g-rep-cathode" class="font-mono-tech text-slate-200 text-[11px]"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">สมการไอออนิกสุทธิ (ดุลแล้ว)</div>
+                        <div id="g-rep-net" class="font-mono-tech text-cyan-300 font-semibold text-[11px]"></div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">แผนภาพเซลล์มาตรฐาน</div>
+                        <div id="g-rep-notation" class="font-mono-tech text-amber-300 font-semibold text-[11px]"></div>
+                    </div>
+                </div>
+                <div id="g-report-inactive" class="hidden bg-slate-950/80 border border-red-500/30 rounded-xl p-3 text-center">
+                    <p id="g-rep-inactive-msg" class="text-xs text-red-300"></p>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- =================== MODE 2: ELECTROLYTIC CELL VIEW ================== -->
+        <!-- ===================================================================== -->
+        <div id="electrolytic-view" class="hidden flex-col gap-3">
+            <!-- Electrolytic Lab Bench -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl">
+                <!-- DC Power Supply Control Strip -->
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 mb-2.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button id="e-power-btn" onclick="toggleElecPower()" class="btn-press px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow-md shadow-emerald-900/40">
+                                <span id="e-power-dot" class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                                <span id="e-power-label">เปิดไฟ DC</span>
+                            </button>
+                            <button onclick="swapElecPolarity()" class="btn-press px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition flex items-center gap-1">
+                                <span>⇄</span><span>สลับขั้ว +/-</span>
+                            </button>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg">
+                            <span id="e-volt-readout" class="font-mono-tech text-sm font-bold text-amber-400 volt-glow-amber">4.5 V</span>
+                        </div>
+                    </div>
+                    <!-- Voltage Slider -->
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-[10px] text-slate-400 font-semibold shrink-0">0.0V</span>
+                        <input id="e-volt-slider" type="range" min="0" max="5" step="0.1" value="4.5" oninput="onElecVoltageChange(this.value)" class="dc-slider w-full">
+                        <span class="text-[10px] text-slate-400 font-semibold shrink-0">5.0V</span>
+                    </div>
+                </div>
+
+                <!-- Electrolytic SVG Canvas -->
+                <div class="w-full bg-slate-950 rounded-xl border border-slate-800/80 overflow-hidden relative">
+                    <svg id="elec-svg" viewBox="0 0 420 285" class="w-full h-auto block select-none">
+                        <defs>
+                            <filter id="glow-amber-e" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                            </filter>
+                            <linearGradient id="glass-grad-e" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+                                <stop offset="20%" stop-color="#ffffff" stop-opacity="0.03"/>
+                                <stop offset="80%" stop-color="#ffffff" stop-opacity="0.02"/>
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
+                            </linearGradient>
+                            <!-- Electron paths from DC (-) to Cathode, and Anode to DC (+) -->
+                            <path id="e-wire-left-down" d="M 152 38 L 125 38 L 125 115" fill="none"/>
+                            <path id="e-wire-left-up"   d="M 125 115 L 125 38 L 152 38" fill="none"/>
+                            <path id="e-wire-right-down" d="M 268 38 L 295 38 L 295 115" fill="none"/>
+                            <path id="e-wire-right-up"   d="M 295 115 L 295 38 L 268 38" fill="none"/>
+                        </defs>
+
+                        <!-- Grid & Table -->
+                        <pattern id="grid-e" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.6"/>
+                        </pattern>
+                        <rect width="420" height="285" fill="url(#grid-e)" opacity="0.5"/>
+                        <rect x="0" y="242" width="420" height="43" fill="#0f172a"/>
+                        <line x1="0" y1="242" x2="420" y2="242" stroke="#334155" stroke-width="2"/>
+
+                        <!-- Wires -->
+                        <path id="e-wire-l-line" d="M 152 38 L 125 38 L 125 118" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+                        <path id="e-wire-r-line" d="M 268 38 L 295 38 L 295 118" fill="none" stroke="#3b82f6" stroke-width="3.5" stroke-linecap="round"/>
+
+                        <!-- Animated Electrons -->
+                        <g id="e-electrons"></g>
+
+                        <!-- DC Power Supply Box -->
+                        <g transform="translate(152, 12)">
+                            <rect x="0" y="0" width="116" height="52" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+                            <rect x="10" y="8" width="96" height="24" rx="5" fill="#020617" stroke="#334155" stroke-width="1"/>
+                            <text id="e-svg-volt" x="58" y="25" fill="#fbbf24" font-size="14" font-weight="700" text-anchor="middle" class="font-mono-tech">4.5 V DC</text>
+                            <text x="58" y="45" fill="#94a3b8" font-size="8.5" font-weight="700" text-anchor="middle">DC POWER SUPPLY</text>
+                            <!-- Polarity Terminals -->
+                            <circle id="e-term-left-bg" cx="0" cy="26" r="9" fill="#dc2626" stroke="#fecaca" stroke-width="1.5"/>
+                            <text id="e-term-left-txt" x="0" y="30" fill="#ffffff" font-size="12" font-weight="800" text-anchor="middle">+</text>
+                            <circle id="e-term-right-bg" cx="116" cy="26" r="9" fill="#2563eb" stroke="#bfdbfe" stroke-width="1.5"/>
+                            <text id="e-term-right-txt" x="116" y="30" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle">−</text>
+                        </g>
+
+                        <!-- Single Large Glass Beaker -->
+                        <g>
+                            <!-- Solution Liquid -->
+                            <path id="e-solution-fill" d="M 68 148 L 352 148 L 352 234 Q 352 240 346 240 L 74 240 Q 68 240 68 234 Z" fill="rgba(245, 158, 11, 0.35)"/>
+                            <ellipse cx="210" cy="148" rx="142" ry="5" fill="rgba(255,255,255,0.14)"/>
+
+                            <!-- Left Electrode Container (Dynamic SVG) -->
+                            <g id="e-left-elec-group" transform="translate(125, 115)"></g>
+                            <!-- Right Electrode Container (Dynamic SVG) -->
+                            <g id="e-right-elec-group" transform="translate(295, 115)"></g>
+
+                            <!-- Gas Bubbles & Deposit Effects Containers -->
+                            <g id="e-left-fx"></g>
+                            <g id="e-right-fx"></g>
+
+                            <!-- Anode Mud Pile at Bottom (for Impure Cu) -->
+                            <g id="e-anode-mud" opacity="0">
+                                <ellipse id="e-mud-pile" cx="125" cy="236" rx="22" ry="5" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                                <text id="e-mud-label" x="125" y="232" fill="#94a3b8" font-size="8" font-weight="600" text-anchor="middle">โคลนแอโนด</text>
+                            </g>
+
+                            <!-- Beaker Outline -->
+                            <path d="M 66 122 L 66 234 Q 66 242 74 242 L 346 242 Q 354 242 354 234 L 354 122" fill="url(#glass-grad-e)" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+
+                            <!-- Electrolyte Formula Label -->
+                            <rect x="160" y="218" width="100" height="18" rx="5" fill="#020617" opacity="0.75"/>
+                            <text id="e-sol-label" x="210" y="230" fill="#f8fafc" font-size="10.5" font-weight="700" text-anchor="middle">NaCl (l) หลอมเหลว</text>
+
+                            <!-- Nano-Vision Overlay (Electrolytic) -->
+                            <g id="e-nano-overlay" opacity="0">
+                                <text id="e-nano-cation" x="210" y="168" fill="#60a5fa" font-size="10" font-weight="700" text-anchor="middle">Na⁺ → แคโทด (-)</text>
+                                <text id="e-nano-anion"  x="210" y="184" fill="#f87171" font-size="10" font-weight="700" text-anchor="middle">แอโนด (+) ← Cl⁻</text>
+                                <g id="e-nano-water-badge" opacity="0">
+                                    <rect x="145" y="192" width="130" height="19" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+                                    <text id="e-nano-water-txt" x="210" y="205" fill="#bae6fd" font-size="9.5" font-weight="700" text-anchor="middle">💧 H₂O ชนะ Na⁺ ที่แคโทด!</text>
+                                </g>
+                            </g>
+                        </g>
+
+                        <!-- Bottom Polarity Badges (Reinforcing Anode(+) and Cathode(-)) -->
+                        <g transform="translate(55, 250)">
+                            <rect id="e-left-badge-bg" x="0" y="0" width="140" height="25" rx="7" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+                            <text id="e-left-badge-txt" x="70" y="16" fill="#fecaca" font-size="10.5" font-weight="700" text-anchor="middle">แอโนด (+) • ออกซิเดชัน</text>
+                        </g>
+                        <g transform="translate(225, 250)">
+                            <rect id="e-right-badge-bg" x="0" y="0" width="140" height="25" rx="7" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1.2"/>
+                            <text id="e-right-badge-txt" x="70" y="16" fill="#bfdbfe" font-size="10.5" font-weight="700" text-anchor="middle">แคโทด (-) • รีดักชัน</text>
+                        </g>
+
+                        <!-- Realistic Mishap / Voltage Warning Banner -->
+                        <g id="e-warn-banner" opacity="0">
+                            <rect x="28" y="76" width="364" height="36" rx="9" fill="#450a0a" stroke="#ef4444" stroke-width="1.5" opacity="0.96"/>
+                            <text id="e-warn-line1" x="210" y="91" fill="#fecaca" font-size="10" font-weight="700" text-anchor="middle"></text>
+                            <text id="e-warn-line2" x="210" y="105" fill="#fca5a5" font-size="9" font-weight="500" text-anchor="middle"></text>
+                        </g>
+                    </svg>
+                </div>
+            </section>
+
+            <!-- Electrolyte Selector -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5">
+                <div class="text-[11px] font-bold text-slate-300 mb-1.5 px-0.5">เลือกสารอิเล็กโทรไลต์ในบีกเกอร์</div>
+                <div id="e-sol-selector" class="grid grid-cols-2 gap-1.5"></div>
+            </section>
+
+            <!-- Electrode Selectors (Left & Right) -->
+            <section class="grid grid-cols-2 gap-2.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-300">ขั้วฝั่งซ้าย</span>
+                        <span id="e-left-pol-chip" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300">แอโนด (+)</span>
+                    </div>
+                    <div id="e-left-elec-selector" class="grid grid-cols-1 gap-1"></div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-300">ขั้วฝั่งขวา</span>
+                        <span id="e-right-pol-chip" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">แคโทด (-)</span>
+                    </div>
+                    <div id="e-right-elec-selector" class="grid grid-cols-1 gap-1"></div>
+                </div>
+            </section>
+
+            <!-- Electrolytic Live Report -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg mb-4">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5"><span>📋</span> ผลปฏิกิริยาอิเล็กโทรไลซิส</h3>
+                    <span id="e-report-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 truncate">กำลังทำงาน</span>
+                </div>
+                <div id="e-report-active" class="space-y-2 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-red-950/25 border border-red-500/25 rounded-xl p-2">
+                            <div class="text-[10px] font-semibold text-red-400">แอโนด (+) • ออกซิเดชัน</div>
+                            <div id="e-rep-anode" class="font-mono-tech text-slate-200 text-[11px]"></div>
+                        </div>
+                        <div class="bg-blue-950/25 border border-blue-500/25 rounded-xl p-2">
+                            <div class="text-[10px] font-semibold text-blue-400">แคโทด (-) • รีดักชัน</div>
+                            <div id="e-rep-cathode" class="font-mono-tech text-slate-200 text-[11px]"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">สมการสุทธิ / ผลลัพธ์ที่สังเกตได้</div>
+                        <div id="e-rep-net" class="font-mono-tech text-cyan-300 font-semibold text-[11px]"></div>
+                        <div id="e-rep-obs" class="text-[11px] text-amber-200 mt-1"></div>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px]">
+                        <span class="text-slate-400">แรงดันไฟขั้นต่ำที่ต้องการ (E_min):</span>
+                        <span id="e-rep-emin" class="font-mono-tech font-bold text-amber-300"></span>
+                    </div>
+                </div>
+                <div id="e-report-inactive" class="hidden bg-slate-950/80 border border-amber-500/30 rounded-xl p-3 text-center">
+                    <p id="e-rep-inactive-msg" class="text-xs text-amber-200"></p>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <!-- ==================== MODAL 1: POCKET E° TABLE ==================== -->
+    <div id="e0-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3">
+        <div class="modal-pop w-full max-w-md max-h-[88vh] flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 bg-slate-800/90 border-b border-slate-700 shrink-0">
+                <h3 class="font-bold text-white text-sm flex items-center gap-2"><span>📖</span> ตารางศักย์ไฟฟ้ารีดักชันมาตรฐาน (E°)</h3>
+                <button onclick="closeModal('e0-modal')" class="p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-3.5 overflow-y-auto space-y-3">
+                <div class="overflow-hidden rounded-xl border border-slate-800">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-800 text-slate-300">
+                            <tr>
+                                <th class="py-2 px-2.5">ครึ่งปฏิกิริยารีดักชัน</th>
+                                <th class="py-2 px-2.5 text-right">E° (V)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 bg-slate-950/70 font-mono-tech text-[11px]">
+                            <tr><td class="py-1.5 px-2.5">Cl₂(g) + 2e⁻ ⇌ 2Cl⁻(aq)</td><td class="py-1.5 px-2.5 text-right text-emerald-400 font-bold">+1.36</td></tr>
+                            <tr class="bg-sky-950/30"><td class="py-1.5 px-2.5 text-sky-300">O₂(g) + 4H⁺ + 4e⁻ ⇌ 2H₂O(l) [น้ำ Ox]</td><td class="py-1.5 px-2.5 text-right text-sky-300 font-bold">+1.23</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Ag⁺(aq) + e⁻ ⇌ Ag(s)</td><td class="py-1.5 px-2.5 text-right text-emerald-400 font-bold">+0.80</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Cu²⁺(aq) + 2e⁻ ⇌ Cu(s)</td><td class="py-1.5 px-2.5 text-right text-emerald-400 font-bold">+0.34</td></tr>
+                            <tr><td class="py-1.5 px-2.5 text-slate-300">2H⁺(aq) + 2e⁻ ⇌ H₂(g)</td><td class="py-1.5 px-2.5 text-right text-slate-300 font-bold">0.00</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Pb²⁺(aq) + 2e⁻ ⇌ Pb(s)</td><td class="py-1.5 px-2.5 text-right text-amber-300 font-bold">-0.13</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Ni²⁺(aq) + 2e⁻ ⇌ Ni(s)</td><td class="py-1.5 px-2.5 text-right text-amber-300 font-bold">-0.25</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Fe²⁺(aq) + 2e⁻ ⇌ Fe(s)</td><td class="py-1.5 px-2.5 text-right text-amber-300 font-bold">-0.44</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Zn²⁺(aq) + 2e⁻ ⇌ Zn(s)</td><td class="py-1.5 px-2.5 text-right text-orange-400 font-bold">-0.76</td></tr>
+                            <tr class="bg-sky-950/30"><td class="py-1.5 px-2.5 text-sky-300">2H₂O(l) + 2e⁻ ⇌ H₂(g) + 2OH⁻ [น้ำ Red]</td><td class="py-1.5 px-2.5 text-right text-sky-300 font-bold">-0.83</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Al³⁺(aq) + 3e⁻ ⇌ Al(s)</td><td class="py-1.5 px-2.5 text-right text-red-400 font-bold">-1.66</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Mg²⁺(aq) + 2e⁻ ⇌ Mg(s)</td><td class="py-1.5 px-2.5 text-right text-red-400 font-bold">-2.37</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Na⁺(aq) + e⁻ ⇌ Na(s)</td><td class="py-1.5 px-2.5 text-right text-red-400 font-bold">-2.71</td></tr>
+                            <tr><td class="py-1.5 px-2.5">K⁺(aq) + e⁻ ⇌ K(s)</td><td class="py-1.5 px-2.5 text-right text-red-400 font-bold">-2.93</td></tr>
+                            <tr><td class="py-1.5 px-2.5">Li⁺(aq) + e⁻ ⇌ Li(s)</td><td class="py-1.5 px-2.5 text-right text-red-400 font-bold">-3.05</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="bg-cyan-950/40 border border-cyan-500/30 rounded-xl p-2.5 text-[11px] text-cyan-200 space-y-1">
+                    <p><strong>• แคโทด (รีดักชัน):</strong> ตัวที่ค่า <strong>E° สูงกว่า</strong> ชนะ (เช่น น้ำ -0.83V ชนะ Na⁺ -2.71V)</p>
+                    <p><strong>• แอโนด (ออกซิเดชัน):</strong> ตัวที่ค่า <strong>E° ต่ำกว่า</strong> ชนะ (เช่น น้ำ +1.23V ชนะ Cl⁻ +1.36V)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: COMPARE 2 CELLS ==================== -->
+    <div id="compare-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3">
+        <div class="modal-pop w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 bg-slate-800/90 border-b border-slate-700">
+                <h3 class="font-bold text-white text-sm flex items-center gap-2"><span>⚖️</span> เปรียบเทียบเซลล์กัลวานิก vs อิเล็กโทรไลต์</h3>
+                <button onclick="closeModal('compare-modal')" class="p-1 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-3.5">
+                <div class="overflow-hidden rounded-xl border border-slate-800">
+                    <table class="w-full text-left text-[11px] sm:text-xs">
+                        <thead class="bg-slate-800 text-slate-200">
+                            <tr>
+                                <th class="py-2 px-2">ประเด็น</th>
+                                <th class="py-2 px-2 text-cyan-300">⚡ กัลวานิก</th>
+                                <th class="py-2 px-2 text-amber-300">🔋 อิเล็กโทรไลต์</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 bg-slate-950/70">
+                            <tr>
+                                <td class="py-2 px-2 font-semibold text-slate-400">การเปลี่ยนพลังงาน</td>
+                                <td class="py-2 px-2">เคมี → ไฟฟ้า</td>
+                                <td class="py-2 px-2">ไฟฟ้า → เคมี</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2 font-semibold text-slate-400">การเกิดปฏิกิริยา</td>
+                                <td class="py-2 px-2 text-emerald-400">เกิดได้เอง (E° > 0)</td>
+                                <td class="py-2 px-2 text-amber-300">ต้องบังคับด้วยไฟ DC</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2 font-semibold text-slate-400">ขั้วแอโนด (Ox)</td>
+                                <td class="py-2 px-2 font-bold text-red-400">ขั้วลบ (−)</td>
+                                <td class="py-2 px-2 font-bold text-red-400">ขั้วบวก (+)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2 font-semibold text-slate-400">ขั้วแคโทด (Red)</td>
+                                <td class="py-2 px-2 font-bold text-emerald-400">ขั้วบวก (+)</td>
+                                <td class="py-2 px-2 font-bold text-blue-400">ขั้วลบ (−)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-2 font-semibold text-slate-400">สะพานเกลือ</td>
+                                <td class="py-2 px-2">จำเป็นต้องมี</td>
+                                <td class="py-2 px-2">ไม่ต้องใช้ (บีกเกอร์เดียว)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-3 text-[11px] text-slate-300 bg-slate-800/70 p-2.5 rounded-xl">
+                    💡 <strong>สิ่งที่เหมือนกันเสมอ:</strong> ขั้ว<strong>แอโนด</strong>เกิดออกซิเดชัน, ขั้ว<strong>แคโทด</strong>เกิดรีดักชัน และอิเล็กตรอน (e⁻) ไหลจาก <strong>แอโนด → แคโทด</strong> เสมอ!
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: MISSION FEEDBACK ==================== -->
+    <div id="feedback-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="modal-pop w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-5 text-center">
+            <div id="fb-icon" class="w-14 h-14 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl bg-emerald-500/20 border border-emerald-500/40">🎉</div>
+            <h3 id="fb-title" class="text-base font-bold text-white mb-1.5"></h3>
+            <p id="fb-message" class="text-xs text-slate-300 leading-relaxed mb-3.5"></p>
+            <div id="fb-summary" class="hidden bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-left text-xs text-cyan-200 mb-4 leading-relaxed"></div>
+            <div class="flex gap-2">
+                <button onclick="closeModal('feedback-modal')" class="btn-press flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition">ปิด</button>
+                <button id="fb-next-btn" onclick="goNextFromModal()" class="btn-press hidden flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs transition">ด่านถัดไป →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+    <script>
+        /* =================================================================
+           1. DATA DEFINITIONS
+        ================================================================= */
+        const GALV_CELLS = {
+            Mg: { sym: 'Mg', e0: -2.37, charge: 2, ion: 'Mg²⁺', color: '#e2e8f0', stroke: '#f8fafc', sol: 'rgba(226,232,240,0.22)', darkTxt: true },
+            Al: { sym: 'Al', e0: -1.66, charge: 3, ion: 'Al³⁺', color: '#cbd5e1', stroke: '#f1f5f9', sol: 'rgba(226,232,240,0.24)', darkTxt: true },
+            Zn: { sym: 'Zn', e0: -0.76, charge: 2, ion: 'Zn²⁺', color: '#94a3b8', stroke: '#cbd5e1', sol: 'rgba(203,213,225,0.24)', darkTxt: true },
+            Fe: { sym: 'Fe', e0: -0.44, charge: 2, ion: 'Fe²⁺', color: '#64748b', stroke: '#94a3b8', sol: 'rgba(134,239,172,0.34)', darkTxt: false },
+            Pb: { sym: 'Pb', e0: -0.13, charge: 2, ion: 'Pb²⁺', color: '#475569', stroke: '#64748b', sol: 'rgba(203,213,225,0.20)', darkTxt: false },
+            Cu: { sym: 'Cu', e0:  0.34, charge: 2, ion: 'Cu²⁺', color: '#d97706', stroke: '#fbbf24', sol: 'rgba(56,189,248,0.45)',  darkTxt: true },
+            Ag: { sym: 'Ag', e0:  0.80, charge: 1, ion: 'Ag⁺',  color: '#f8fafc', stroke: '#ffffff', sol: 'rgba(226,232,240,0.20)', darkTxt: true }
+        };
+        const GALV_KEYS = ['Mg', 'Al', 'Zn', 'Fe', 'Pb', 'Cu', 'Ag'];
+
+        const GALV_MISSIONS = [
+            {
+                id: 1,
+                title: 'สร้างเซลล์แดเนียลล์ (Zn-Cu 1.10 V)',
+                desc: 'เลือกคู่ครึ่งเซลล์ Zn และ Cu พร้อมใส่สะพานเกลือ เพื่อให้ได้ค่า E°cell = 1.10 V',
+                hint: 'เลือก Zn (-0.76 V) กับ Cu (+0.34 V) และตรวจสอบว่าใส่สะพานเกลือ (KNO₃) อยู่',
+                check: (g) => g.saltBridge && [g.left, g.right].sort().join('-') === 'Cu-Zn' && Math.abs(g.eCell - 1.10) < 0.001,
+                summary: 'เซลล์แดเนียลล์ใช้ Zn เป็นแอโนด (-) และ Cu เป็นแคโทด (+) ให้ศักย์ไฟฟ้ามาตรฐาน 1.10 V'
+            },
+            {
+                id: 2,
+                title: 'สร้างเซลล์ไฟแรงกว่า 2.00 V',
+                desc: 'จับคู่โลหะเพื่อให้ได้ค่าศักย์ไฟฟ้าของเซลล์ E°cell มากกว่า 2.00 V',
+                hint: 'ลองจับคู่โลหะที่มีค่า E° ต่ำมาก เช่น Mg (-2.37 V) หรือ Al (-1.66 V) กับ Cu (+0.34 V) หรือ Ag (+0.80 V)',
+                check: (g) => g.saltBridge && g.eCell > 2.00,
+                summary: 'ยิ่งความต่างของค่า E° ระหว่างสองครึ่งเซลล์มากเท่าไร ค่า E°cell ก็จะยิ่งสูงขึ้น!'
+            },
+            {
+                id: 3,
+                title: 'ควบคุมทิศทางอิเล็กตรอน (ขวา → ซ้าย)',
+                desc: 'จัดวางครึ่งเซลล์ให้อิเล็กตรอน (e⁻) ไหลจาก "ฝั่งขวาไปฝั่งซ้าย" อย่างสมบูรณ์',
+                hint: 'อิเล็กตรอนไหลจากแอโนด (E° ต่ำกว่า) ไปแคโทด (E° สูงกว่า) ดังนั้นต้องวางโลหะที่ค่า E° ต่ำกว่าไว้ฝั่งขวา!',
+                check: (g) => g.saltBridge && g.dir === 'rtl' && g.eCell > 0,
+                summary: 'ถูกต้อง! อิเล็กตรอนไหลจากขั้วแอโนด (-) ฝั่งขวา ผ่านโวลต์มิเตอร์ไปยังขั้วแคโทด (+) ฝั่งซ้าย'
+            },
+            {
+                id: 4,
+                title: 'สร้างเซลล์ที่ใช้เงิน (Ag) เป็นแคโทด',
+                desc: 'ออกแบบเซลล์กัลวานิกที่ใช้ครึ่งเซลล์เงิน (Ag/Ag⁺) คู่กับโลหะอื่น (ลองใช้ Al หรือ Cu ดูสมการที่ดุลแล้ว!)',
+                hint: 'เลือก Ag (+0.80 V) ไว้ฝั่งใดก็ได้ แล้วจับคู่กับโลหะอื่นที่มีค่า E° ต่ำกว่า เช่น Al, Zn หรือ Cu',
+                check: (g) => g.saltBridge && g.cathode === 'Ag' && g.eCell > 0,
+                summary: 'เยี่ยมมาก! เนื่องจาก Ag มีค่า E° สูงที่สุด (+0.80 V) จึงทำหน้าที่เป็นแคโทด (+) รับอิเล็กตรอนเสมอเมื่อจับคู่กับโลหะอื่นในแล็บนี้'
+            },
+            {
+                id: 5,
+                title: 'ซ่อมเซลล์ที่ไฟไม่ไหล (ทดสอบสะพานเกลือ)',
+                desc: 'เซลล์นี้ถูกตั้งค่าผิด (ถอดสะพานเกลือและขั้วเหมือนกัน) จงแก้ไขให้เกิดกระแสไฟฟ้าได้จริง!',
+                hint: 'กดปุ่มใส่สะพานเกลือ (KNO₃) และเปลี่ยนขั้วโลหะฝั่งใดฝั่งหนึ่งให้ต่างกัน',
+                onStart: () => {
+                    state.galv.left = 'Cu';
+                    state.galv.right = 'Cu';
+                    state.galv.saltBridge = false;
+                    renderGalvSelectors();
+                    updateGalvanic();
+                },
+                check: (g) => g.saltBridge && g.eCell > 0,
+                summary: 'ซ่อมสำเร็จ! เซลล์กัลวานิกจะทำงานได้ต้องมีขั้วโลหะต่างชนิดกันและมีสะพานเกลือครบวงจรเพื่อรักษาสมดุลไอออน'
+            }
+        ];
+
+        const ELEC_SOLUTIONS = {
+            NaCl_l:  { id: 'NaCl_l',  name: 'NaCl (l)',  sub: 'เกลือแกงหลอมเหลว', fill: 'rgba(245, 158, 11, 0.38)', label: 'NaCl (l) หลอมเหลว' },
+            NaCl_aq: { id: 'NaCl_aq', name: 'NaCl (aq)', sub: 'สารละลายเกลือแกง', fill: 'rgba(203, 213, 225, 0.22)', label: 'NaCl (aq) + H₂O' },
+            CuSO4:   { id: 'CuSO4',   name: 'CuSO₄ (aq)', sub: 'คอปเปอร์(II)ซัลเฟต', fill: 'rgba(56, 189, 248, 0.45)', label: 'CuSO₄ (aq) + H₂O' },
+            AgNO3:   { id: 'AgNO3',   name: 'AgNO₃ (aq)', sub: 'ซิลเวอร์ไนเตรต',    fill: 'rgba(226, 232, 240, 0.22)', label: 'AgNO₃ (aq) + H₂O' }
+        };
+
+        const ELEC_ELECTRODES = {
+            C:        { id: 'C',        name: 'แท่งแกรไฟต์ (C)', short: 'C' },
+            Ag:       { id: 'Ag',       name: 'แท่งเงิน (Ag)',   short: 'Ag' },
+            Cu:       { id: 'Cu',       name: 'แท่งทองแดง (Cu)', short: 'Cu' },
+            Spoon:    { id: 'Spoon',    name: 'ช้อนเหล็ก (Fe)',  short: 'ช้อน' },
+            ImpureCu: { id: 'ImpureCu', name: 'Cu ไม่บริสุทธิ์',  short: 'Cu*' }
+        };
+
+        const ELEC_MISSIONS = [
+            {
+                id: 1,
+                title: 'แยกเกลือหลอมเหลว NaCl(l)',
+                desc: 'ใช้ขั้วแกรไฟต์ (C) ทั้ง 2 ข้าง แยก NaCl(l) ด้วยแรงดันไฟที่เหมาะสมเพื่อผลิตโลหะ Na และแก๊ส Cl₂',
+                hint: 'เลือกสารละลาย NaCl (l), เลือกแท่งแกรไฟต์ (C) ทั้งซ้ายและขวา, เปิดไฟ DC และปรับแรงดัน ≥ 4.1 V',
+                check: (e, res) => res.running && e.solution === 'NaCl_l' && e.leftElec === 'C' && e.rightElec === 'C',
+                summary: 'สำเร็จ! เมื่อไม่มีน้ำมาแข่งขัน Na⁺ จะรับอิเล็กตรอนเป็นโลหะ Na(l) ที่แคโทด (-) และ Cl⁻ จะเสียอิเล็กตรอนเป็นแก๊ส Cl₂(g) ที่แอโนด (+)'
+            },
+            {
+                id: 2,
+                title: 'ศึกชิงขั้วกับน้ำ (NaCl aq)',
+                desc: 'ใช้ขั้วแกรไฟต์ (C) ทั้ง 2 ข้าง แยกสารละลาย NaCl(aq) เพื่อผลิตแก๊สไฮโดรเจน (H₂) ที่ขั้วแคโทด (-)',
+                hint: 'เลือกสารละลาย NaCl (aq), ใช้แท่งแกรไฟต์ (C) ทั้ง 2 ข้าง, เปิดไฟ DC และปรับแรงดัน ≥ 2.1 V (ลองเปิด Nano-Vision ดูการแข่งขันของน้ำ!)',
+                check: (e, res) => res.running && e.solution === 'NaCl_aq' && e.leftElec === 'C' && e.rightElec === 'C',
+                summary: 'ถูกต้อง! ในสารละลาย NaCl(aq) น้ำมีค่า E° (-0.83 V) สูงกว่า Na⁺ (-2.71 V) น้ำจึงชนะและเกิดแก๊ส H₂(g) ที่แคโทด (-)'
+            },
+            {
+                id: 3,
+                title: 'ออเดอร์ชุบช้อนเงิน',
+                desc: 'ชุบช้อนเหล็กให้เป็นสีเงินเงางาม โดยใช้สารละลาย AgNO₃(aq) และแท่งเงิน (Ag) ระวังอย่าให้ช้อนกร่อน!',
+                hint: 'เลือก AgNO₃ (aq), ต่อแท่งเงิน (Ag) ไว้ที่ขั้วแอโนด (+), ต่อช้อนเหล็กไว้ที่ขั้วแคโทด (-), เปิดไฟ DC แรงดัน ≥ 0.3 V',
+                check: (e, res) => res.running && !res.spoonCorroded && e.solution === 'AgNO3' && res.anodeElec === 'Ag' && res.cathodeElec === 'Spoon',
+                summary: 'ชุบเงินสำเร็จเงาวับ! หลักการชุบโลหะ: สิ่งที่ต้องการชุบต้องอยู่ขั้วแคโทด (-) เพื่อให้ Ag⁺ มารับ e⁻ แล้วเกาะเคลือบเป็นชั้นเงิน'
+            },
+            {
+                id: 4,
+                title: 'ทำทองแดงให้บริสุทธิ์ (Electrorefining)',
+                desc: 'แยกทองแดงบริสุทธิ์จากแท่ง Cu ไม่บริสุทธิ์ ในสารละลาย CuSO₄(aq)',
+                hint: 'เลือก CuSO₄ (aq), ต่อแท่ง Cu ไม่บริสุทธิ์ไว้ที่แอโนด (+) เพื่อให้ละลาย, ต่อแท่ง Cu บริสุทธิ์ไว้ที่แคโทด (-) และเปิดไฟ ≥ 0.3 V',
+                check: (e, res) => res.running && e.solution === 'CuSO4' && res.anodeElec === 'ImpureCu' && res.cathodeElec === 'Cu',
+                summary: 'ยอดเยี่ยม! ทองแดงไม่บริสุทธิ์ที่แอโนด (+) จะละลายเป็น Cu²⁺ (สิ่งเจือปนตกเป็นโคลนแอโนด) แล้วไปพอกเป็นทองแดงบริสุทธิ์ที่แคโทด (-)'
+            }
+        ];
+
+        /* =================================================================
+           2. APPLICATION STATE
+        ================================================================= */
+        const state = {
+            mainMode: 'galvanic', // 'galvanic' | 'electrolytic'
+            subMode: 'mission',   // 'mission' | 'sandbox'
+            nanoVision: false,
+            galv: {
+                missionIdx: 0,
+                completed: new Set(),
+                left: 'Zn',
+                right: 'Cu',
+                saltBridge: true,
+                eCell: 1.10,
+                anode: 'Zn',
+                cathode: 'Cu',
+                dir: 'ltr'
+            },
+            elec: {
+                missionIdx: 0,
+                completed: new Set(),
+                solution: 'NaCl_l',
+                leftElec: 'C',
+                rightElec: 'C',
+                leftIsAnode: true, // true: Left=Anode(+), Right=Cathode(-)
+                voltage: 4.5,
+                powerOn: true,
+                lastResult: null
+            }
+        };
+
+        /* =================================================================
+           3. INITIALIZATION
+        ================================================================= */
+        window.onload = function() {
+            renderGalvSelectors();
+            renderElecSelectors();
+            updateGalvanic();
+            updateElectrolytic();
+            renderMissionPanel();
+            updateProgressPills();
+        };
+
+        /* =================================================================
+           4. NAVIGATION & SHARED UI
+        ================================================================= */
+        function switchMainMode(mode) {
+            state.mainMode = mode;
+            const tabG = document.getElementById('main-tab-galvanic');
+            const tabE = document.getElementById('main-tab-electrolytic');
+            const viewG = document.getElementById('galvanic-view');
+            const viewE = document.getElementById('electrolytic-view');
+
+            if (mode === 'galvanic') {
+                tabG.className = 'btn-press py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-900/40';
+                tabE.className = 'btn-press py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/60';
+                viewG.classList.remove('hidden'); viewG.classList.add('flex');
+                viewE.classList.add('hidden');    viewE.classList.remove('flex');
+            } else {
+                tabE.className = 'btn-press py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-900/40';
+                tabG.className = 'btn-press py-2.5 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800/60';
+                viewE.classList.remove('hidden'); viewE.classList.add('flex');
+                viewG.classList.add('hidden');    viewG.classList.remove('flex');
+            }
+            renderMissionPanel();
+        }
+
+        function switchSubMode(sub) {
+            state.subMode = sub;
+            const btnM = document.getElementById('subtab-mission');
+            const btnS = document.getElementById('subtab-sandbox');
+            const panel = document.getElementById('mission-panel');
+
+            if (sub === 'mission') {
+                btnM.className = 'btn-press px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-white transition';
+                btnS.className = 'btn-press px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
+                panel.classList.remove('hidden');
+            } else {
+                btnS.className = 'btn-press px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-white transition';
+                btnM.className = 'btn-press px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
+                panel.classList.add('hidden');
+            }
+        }
+
+        function toggleNanoVision() {
+            state.nanoVision = !state.nanoVision;
+            const btn = document.getElementById('btn-nano-global');
+            if (state.nanoVision) {
+                btn.className = 'btn-press text-[11px] font-semibold px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-sm shadow-cyan-500/20';
+            } else {
+                btn.className = 'btn-press text-[11px] font-semibold px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-300 hover:text-white';
+            }
+            updateGalvanic();
+            updateElectrolytic();
+        }
+
+        /* =================================================================
+           5. MODE 1: GALVANIC ENGINE
+        ================================================================= */
+        function renderGalvSelectors() {
+            const leftDiv = document.getElementById('g-left-selector');
+            const rightDiv = document.getElementById('g-right-selector');
+            leftDiv.innerHTML = '';
+            rightDiv.innerHTML = '';
+
+            GALV_KEYS.forEach(k => {
+                const c = GALV_CELLS[k];
+                const mkBtn = (active, onClick) => {
+                    const b = document.createElement('button');
+                    b.className = `btn-press py-1.5 px-1 rounded-lg text-[11px] font-bold border transition flex flex-col items-center ${
+                        active ? 'bg-cyan-600/25 border-cyan-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'
+                    }`;
+                    b.innerHTML = `<span>${c.sym}</span><span class="text-[9px] font-normal opacity-80">${c.ion}</span>`;
+                    b.onclick = onClick;
+                    return b;
+                };
+                leftDiv.appendChild(mkBtn(state.galv.left === k, () => { state.galv.left = k; renderGalvSelectors(); updateGalvanic(); }));
+                rightDiv.appendChild(mkBtn(state.galv.right === k, () => { state.galv.right = k; renderGalvSelectors(); updateGalvanic(); }));
+            });
+        }
+
+        function toggleSaltBridge() {
+            state.galv.saltBridge = !state.galv.saltBridge;
+            updateGalvanic();
+        }
+
+        function updateGalvanic() {
+            const g = state.galv;
+            const L = GALV_CELLS[g.left];
+            const R = GALV_CELLS[g.right];
+
+            document.getElementById('g-left-e0').textContent = fmtE0(L.e0) + ' V';
+            document.getElementById('g-right-e0').textContent = fmtE0(R.e0) + ' V';
+
+            // Solutions & Electrodes
+            document.getElementById('g-left-sol').setAttribute('fill', L.sol);
+            document.getElementById('g-left-elec').setAttribute('fill', L.color);
+            document.getElementById('g-left-elec').setAttribute('stroke', L.stroke);
+            document.getElementById('g-left-sym').textContent = L.sym;
+            document.getElementById('g-left-sym').setAttribute('fill', L.darkTxt ? '#0f172a' : '#f8fafc');
+            document.getElementById('g-left-ion').textContent = `${L.ion} (aq)`;
+
+            document.getElementById('g-right-sol').setAttribute('fill', R.sol);
+            document.getElementById('g-right-elec').setAttribute('fill', R.color);
+            document.getElementById('g-right-elec').setAttribute('stroke', R.stroke);
+            document.getElementById('g-right-sym').textContent = R.sym;
+            document.getElementById('g-right-sym').setAttribute('fill', R.darkTxt ? '#0f172a' : '#f8fafc');
+            document.getElementById('g-right-ion').textContent = `${R.ion} (aq)`;
+
+            // Salt Bridge UI
+            const sb = document.getElementById('g-salt-bridge');
+            const sbBtn = document.getElementById('btn-salt-bridge');
+            if (g.saltBridge) {
+                sb.style.opacity = '1'; sb.style.transform = 'translateY(0)';
+                sbBtn.innerHTML = '<span>🌉 สะพานเกลือ: ใส่</span>';
+                sbBtn.className = 'btn-press text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition flex items-center gap-1 bg-indigo-500/20 border-indigo-500/40 text-indigo-300 shrink-0';
+            } else {
+                sb.style.opacity = '0.12'; sb.style.transform = 'translateY(-16px)';
+                sbBtn.innerHTML = '<span>🌉 สะพานเกลือ: ถอด</span>';
+                sbBtn.className = 'btn-press text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition flex items-center gap-1 bg-red-500/20 border-red-500/40 text-red-300 shrink-0';
+            }
+
+            const working = g.saltBridge && g.left !== g.right;
+            if (!working) {
+                g.eCell = 0; g.anode = null; g.cathode = null; g.dir = 'none';
+            } else if (L.e0 < R.e0) {
+                g.anode = g.left; g.cathode = g.right;
+                g.eCell = Number((R.e0 - L.e0).toFixed(2)); g.dir = 'ltr';
+            } else {
+                g.anode = g.right; g.cathode = g.left;
+                g.eCell = Number((L.e0 - R.e0).toFixed(2)); g.dir = 'rtl';
+            }
+
+            // Voltmeter & Status
+            const vTxt = document.getElementById('g-volt-text');
+            const dot = document.getElementById('g-status-dot');
+            const st = document.getElementById('g-status-text');
+            const warn = document.getElementById('g-warn-banner');
+            const wTxt = document.getElementById('g-warn-txt');
+            vTxt.textContent = g.eCell.toFixed(2) + ' V';
+
+            // Electrode thickness visual (Anode thinner, Cathode deposit)
+            const lElec = document.getElementById('g-left-elec');
+            const rElec = document.getElementById('g-right-elec');
+            const lDep = document.getElementById('g-left-deposit');
+            const rDep = document.getElementById('g-right-deposit');
+
+            if (working) {
+                vTxt.setAttribute('fill', '#34d399');
+                vTxt.classList.add('volt-glow-green'); vTxt.classList.remove('volt-glow-red');
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
+                st.className = 'text-[11px] font-medium text-emerald-400 truncate';
+                st.textContent = `วงจรสมบูรณ์ • e⁻ ไหล${g.dir === 'ltr' ? 'ซ้าย → ขวา' : 'ขวา → ซ้าย'}`;
+                warn.setAttribute('opacity', '0');
+
+                if (g.dir === 'ltr') {
+                    lElec.setAttribute('width', '18'); lElec.setAttribute('x', '86'); lDep.setAttribute('opacity', '0');
+                    rElec.setAttribute('width', '22'); rElec.setAttribute('x', '314'); rDep.setAttribute('opacity', '0.85');
+                    rDep.setAttribute('stroke', R.color);
+                } else {
+                    rElec.setAttribute('width', '18'); rElec.setAttribute('x', '316'); rDep.setAttribute('opacity', '0');
+                    lElec.setAttribute('width', '22'); lElec.setAttribute('x', '84'); lDep.setAttribute('opacity', '0.85');
+                    lDep.setAttribute('stroke', L.color);
+                }
+            } else {
+                vTxt.setAttribute('fill', '#f87171');
+                vTxt.classList.remove('volt-glow-green'); vTxt.classList.add('volt-glow-red');
+                dot.className = 'w-2 h-2 rounded-full bg-red-500 shrink-0';
+                st.className = 'text-[11px] font-medium text-red-400 truncate';
+                warn.setAttribute('opacity', '1');
+                lElec.setAttribute('width', '22'); lElec.setAttribute('x', '84'); lDep.setAttribute('opacity', '0');
+                rElec.setAttribute('width', '22'); rElec.setAttribute('x', '314'); rDep.setAttribute('opacity', '0');
+
+                if (!g.saltBridge) {
+                    st.textContent = 'วงจรเปิด • ไม่มีสะพานเกลือ';
+                    wTxt.textContent = '⚠️ วงจรเปิด! ไม่มีสะพานเกลือ ไอออนไม่สมดุล';
+                } else {
+                    st.textContent = 'ไม่มีความต่างศักย์ (โลหะเหมือนกัน)';
+                    wTxt.textContent = '⚠️ ขั้วโลหะชนิดเดียวกัน ไม่เกิดกระแสไฟฟ้า (0.00 V)';
+                }
+            }
+
+            // Pole Badges
+            const setBadge = (side, isAnode, active) => {
+                const bg = document.getElementById(`g-${side}-badge-bg`);
+                const tx = document.getElementById(`g-${side}-badge-txt`);
+                if (!active) {
+                    bg.setAttribute('fill', '#1e293b'); bg.setAttribute('stroke', '#475569');
+                    tx.setAttribute('fill', '#94a3b8'); tx.textContent = 'ไม่มีปฏิกิริยา';
+                } else if (isAnode) {
+                    bg.setAttribute('fill', '#7f1d1d'); bg.setAttribute('stroke', '#ef4444');
+                    tx.setAttribute('fill', '#fecaca'); tx.textContent = 'แอโนด (-) • ออกซิเดชัน';
+                } else {
+                    bg.setAttribute('fill', '#064e3b'); bg.setAttribute('stroke', '#10b981');
+                    tx.setAttribute('fill', '#a7f3d0'); tx.textContent = 'แคโทด (+) • รีดักชัน';
+                }
+            };
+            setBadge('left', g.dir === 'ltr', working);
+            setBadge('right', g.dir === 'rtl', working);
+
+            // Electrons Animation
+            const eBox = document.getElementById('g-electrons');
+            eBox.innerHTML = '';
+            document.getElementById('g-arrow-ltr').setAttribute('opacity', working && g.dir === 'ltr' ? '1' : '0');
+            document.getElementById('g-arrow-rtl').setAttribute('opacity', working && g.dir === 'rtl' ? '1' : '0');
+
+            if (working) {
+                const href = g.dir === 'ltr' ? '#g-wire-ltr' : '#g-wire-rtl';
+                const dur = Math.max(1.7, 3.5 - g.eCell * 0.45).toFixed(2) + 's';
+                spawnElectrons(eBox, href, dur, 6, '#facc15');
+            }
+
+            // Nano-Vision
+            const showNano = state.nanoVision && working;
+            document.getElementById('g-nano-salt').setAttribute('opacity', showNano ? '1' : '0');
+            document.getElementById('g-nano-left').setAttribute('opacity', showNano ? '1' : '0');
+            document.getElementById('g-nano-right').setAttribute('opacity', showNano ? '1' : '0');
+            if (showNano) {
+                document.getElementById('g-nano-k').textContent = g.dir === 'ltr' ? 'K⁺ → แคโทด' : 'แคโทด ← K⁺';
+                document.getElementById('g-nano-no3').textContent = g.dir === 'ltr' ? 'แอโนด ← NO₃⁻' : 'NO₃⁻ → แอโนด';
+                document.getElementById('g-nano-left-txt').textContent = g.dir === 'ltr' ? 'กร่อน (เสีย e⁻)' : 'พอกหนา (รับ e⁻)';
+                document.getElementById('g-nano-right-txt').textContent = g.dir === 'ltr' ? 'พอกหนา (รับ e⁻)' : 'กร่อน (เสีย e⁻)';
+            }
+
+            // Live Report
+            const act = document.getElementById('g-report-active');
+            const inact = document.getElementById('g-report-inactive');
+            const rBadge = document.getElementById('g-report-badge');
+            if (!working) {
+                act.classList.add('hidden'); inact.classList.remove('hidden');
+                rBadge.textContent = 'ไม่เกิดกระแสไฟฟ้า';
+                rBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30';
+                document.getElementById('g-rep-inactive-msg').textContent = !g.saltBridge
+                    ? 'ถอดสะพานเกลือออกทำให้วงจรเปิดและไอออนไม่สมดุล ค่าศักย์ไฟฟ้าจึงเป็น 0.00 V'
+                    : 'ขั้วทั้งสองเป็นโลหะชนิดเดียวกัน ไม่มีแรงผลักดันในการถ่ายโอนอิเล็กตรอน';
+            } else {
+                act.classList.remove('hidden'); inact.classList.add('hidden');
+                rBadge.textContent = 'เกิดได้เอง (E° > 0)';
+                rBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                const A = GALV_CELLS[g.anode], C = GALV_CELLS[g.cathode];
+                document.getElementById('g-rep-calc').textContent = `E°cell = (${fmtE0(C.e0)}) - (${fmtE0(A.e0)}) = +${g.eCell.toFixed(2)} V`;
+                const eA = A.charge === 1 ? 'e⁻' : `${A.charge}e⁻`;
+                const eC = C.charge === 1 ? 'e⁻' : `${C.charge}e⁻`;
+                document.getElementById('g-rep-anode').textContent = `${A.sym}(s) → ${A.ion}(aq) + ${eA}`;
+                document.getElementById('g-rep-cathode').textContent = `${C.ion}(aq) + ${eC} → ${C.sym}(s)`;
+                const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+                const lcm = (A.charge * C.charge) / gcd(A.charge, C.charge);
+                const mA = lcm / A.charge === 1 ? '' : lcm / A.charge;
+                const mC = lcm / C.charge === 1 ? '' : lcm / C.charge;
+                document.getElementById('g-rep-net').textContent = `${mA}${A.sym}(s) + ${mC}${C.ion}(aq) → ${mA}${A.ion}(aq) + ${mC}${C.sym}(s)`;
+                document.getElementById('g-rep-notation').textContent = `${A.sym}(s) | ${A.ion}(aq) || ${C.ion}(aq) | ${C.sym}(s)`;
+            }
+        }
+
+        /* =================================================================
+           6. MODE 2: ELECTROLYTIC ENGINE
+        ================================================================= */
+        function renderElecSelectors() {
+            // Solutions
+            const solDiv = document.getElementById('e-sol-selector');
+            solDiv.innerHTML = '';
+            Object.values(ELEC_SOLUTIONS).forEach(s => {
+                const b = document.createElement('button');
+                const active = state.elec.solution === s.id;
+                b.className = `btn-press p-2 rounded-xl border text-left transition ${
+                    active ? 'bg-amber-500/20 border-amber-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`;
+                b.innerHTML = `<div class="text-xs font-bold">${s.name}</div><div class="text-[10px] opacity-80">${s.sub}</div>`;
+                b.onclick = () => { state.elec.solution = s.id; renderElecSelectors(); updateElectrolytic(); };
+                solDiv.appendChild(b);
+            });
+
+            // Electrodes
+            const lDiv = document.getElementById('e-left-elec-selector');
+            const rDiv = document.getElementById('e-right-elec-selector');
+            lDiv.innerHTML = ''; rDiv.innerHTML = '';
+            Object.values(ELEC_ELECTRODES).forEach(el => {
+                const mk = (active, cb) => {
+                    const b = document.createElement('button');
+                    b.className = `btn-press py-1.5 px-2 rounded-lg text-[11px] font-semibold border text-left transition ${
+                        active ? 'bg-cyan-600/25 border-cyan-400 text-white' : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'
+                    }`;
+                    b.textContent = el.name;
+                    b.onclick = cb;
+                    return b;
+                };
+                lDiv.appendChild(mk(state.elec.leftElec === el.id, () => { state.elec.leftElec = el.id; renderElecSelectors(); updateElectrolytic(); }));
+                rDiv.appendChild(mk(state.elec.rightElec === el.id, () => { state.elec.rightElec = el.id; renderElecSelectors(); updateElectrolytic(); }));
+            });
+        }
+
+        function toggleElecPower() {
+            state.elec.powerOn = !state.elec.powerOn;
+            updateElectrolytic();
+        }
+
+        function swapElecPolarity() {
+            state.elec.leftIsAnode = !state.elec.leftIsAnode;
+            updateElectrolytic();
+        }
+
+        function onElecVoltageChange(val) {
+            state.elec.voltage = parseFloat(val);
+            updateElectrolytic();
+        }
+
+        // Compute chemical reaction for Electrolytic Cell
+        function computeElectrolyticChemistry() {
+            const e = state.elec;
+            const anodeElec = e.leftIsAnode ? e.leftElec : e.rightElec;
+            const cathodeElec = e.leftIsAnode ? e.rightElec : e.leftElec;
+            const sol = e.solution;
+
+            let eMin = 0.5;
+            let anodeEq = '', cathodeEq = '', netEq = '', obs = '', statusBadge = 'กำลังทำงาน';
+            let anodeFx = 'none', cathodeFx = 'none'; // 'gas_cl2', 'gas_o2', 'gas_h2', 'coat_cu', 'coat_ag', 'glob_na', 'corrode', 'dissolve_cu', 'dissolve_ag', 'dissolve_impure'
+            let spoonCorroded = false;
+            let waterCompete = false;
+            let nanoCat = '', nanoAn = '', nanoWaterTxt = '';
+
+            // 1. Check Spoon at Anode (+) Mishap
+            if (anodeElec === 'Spoon') {
+                spoonCorroded = true;
+                anodeEq = 'Fe(s) → Fe²⁺(aq) + 2e⁻ (ช้อนเหล็กกร่อน!)';
+                anodeFx = 'corrode';
+            }
+
+            // 2. Determine Reactions by Electrolyte
+            if (sol === 'NaCl_l') {
+                eMin = 4.1;
+                cathodeEq = 'Na⁺(l) + e⁻ → Na(l)';
+                cathodeFx = 'glob_na';
+                if (!spoonCorroded) {
+                    anodeEq = '2Cl⁻(l) → Cl₂(g) + 2e⁻';
+                    anodeFx = 'gas_cl2';
+                }
+                netEq = spoonCorroded ? 'Fe(s) + 2Na⁺(l) → Fe²⁺ + 2Na(l)' : '2NaCl(l) → 2Na(l) + Cl₂(g)';
+                obs = spoonCorroded ? 'ช้อนเหล็กกร่อนที่แอโนด! ควรใช้แท่งแกรไฟต์ (C)' : 'เกิดโลหะโซเดียม (Na) ที่แคโทด (-) และแก๊สคลอรีน (Cl₂) สีเขียวอ่อนที่แอโนด (+)';
+                statusBadge = 'แยกเกลือหลอมเหลว NaCl(l)';
+                nanoCat = 'Na⁺ → แคโทด (-)'; nanoAn = 'แอโนด (+) ← Cl⁻';
+            } else if (sol === 'NaCl_aq') {
+                eMin = 2.1;
+                waterCompete = true;
+                cathodeEq = '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)';
+                cathodeFx = 'gas_h2';
+                if (!spoonCorroded) {
+                    if (anodeElec === 'Cu' || anodeElec === 'ImpureCu') {
+                        eMin = 1.2;
+                        anodeEq = 'Cu(s) → Cu²⁺(aq) + 2e⁻';
+                        anodeFx = anodeElec === 'ImpureCu' ? 'dissolve_impure' : 'dissolve_cu';
+                    } else if (anodeElec === 'Ag') {
+                        eMin = 1.6;
+                        anodeEq = 'Ag(s) → Ag⁺(aq) + e⁻';
+                        anodeFx = 'dissolve_ag';
+                    } else {
+                        anodeEq = '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻';
+                        anodeFx = 'gas_o2';
+                    }
+                }
+                netEq = (anodeFx === 'gas_o2') ? '2H₂O(l) → 2H₂(g) + O₂(g)' : 'เกิดแก๊ส H₂(g) ที่แคโทด และขั้วแอโนดละลาย';
+                obs = 'น้ำชนะ Na⁺ ที่แคโทด (-) จึงได้แก๊ส H₂(g) ไม่ได้โลหะ Na';
+                statusBadge = 'เกิดแก๊ส H₂ และ O₂';
+                nanoCat = 'H₂O / Na⁺ → แคโทด (-)'; nanoAn = 'แอโนด (+) ← H₂O / Cl⁻';
+                nanoWaterTxt = '💧 H₂O ชนะ Na⁺ ที่แคโทด (-)';
+            } else if (sol === 'CuSO4') {
+                cathodeEq = 'Cu²⁺(aq) + 2e⁻ → Cu(s)';
+                cathodeFx = 'coat_cu';
+                nanoCat = 'Cu²⁺ → แคโทด (-)';
+                if (spoonCorroded) {
+                    eMin = 0.3;
+                    netEq = 'Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s)';
+                    obs = 'ช้อนเหล็กกร่อนที่แอโนด (+)! ต้องสลับช้อนไปไว้ที่แคโทด (-)';
+                    statusBadge = '⚠️ ช้อนเหล็กกร่อน!';
+                    nanoAn = 'แอโนด (+) ← SO₄²⁻';
+                } else if (anodeElec === 'Cu' || anodeElec === 'ImpureCu') {
+                    eMin = 0.3;
+                    anodeEq = 'Cu(s) → Cu²⁺(aq) + 2e⁻';
+                    anodeFx = anodeElec === 'ImpureCu' ? 'dissolve_impure' : 'dissolve_cu';
+                    netEq = 'Cu(แอโนด) → Cu(แคโทด) [ย้ายเนื้อทองแดง]';
+                    obs = anodeElec === 'ImpureCu'
+                        ? 'ทองแดงไม่บริสุทธิ์ละลาย (สิ่งเจือปนตกเป็นโคลนแอโนด) แล้วไปพอกเป็น Cu บริสุทธิ์ที่แคโทด (-)'
+                        : (cathodeElec === 'Spoon' ? 'ช้อนเหล็กถูกชุบด้วยทองแดงสีน้ำตาลแดง (ไม่ใช่เงิน!)' : 'ทองแดงจากแอโนด (+) ละลายไปพอกหนาที่แคโทด (-)');
+                    statusBadge = anodeElec === 'ImpureCu' ? 'ทำ Cu ให้บริสุทธิ์ ✨' : 'ชุบด้วยทองแดง (Cu)';
+                    nanoAn = 'Cu ละลายเป็น Cu²⁺';
+                } else if (anodeElec === 'Ag') {
+                    eMin = 0.5;
+                    anodeEq = 'Ag(s) → Ag⁺(aq) + e⁻';
+                    anodeFx = 'dissolve_ag';
+                    netEq = '2Ag(s) + Cu²⁺(aq) → 2Ag⁺(aq) + Cu(s)';
+                    obs = 'ขั้วแคโทด (-) ถูกเคลือบด้วยทองแดง (Cu) จากสารละลาย CuSO₄';
+                    statusBadge = 'เคลือบด้วยทองแดง (Cu)';
+                    nanoAn = 'Ag ละลายเป็น Ag⁺';
+                } else {
+                    eMin = 0.9;
+                    anodeEq = '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻';
+                    anodeFx = 'gas_o2';
+                    netEq = '2Cu²⁺(aq) + 2H₂O(l) → 2Cu(s) + O₂(g) + 4H⁺(aq)';
+                    obs = 'เกิดโลหะทองแดง (Cu) เคลือบที่แคโทด (-) และฟองแก๊ส O₂(g) ที่แอโนด (+)';
+                    statusBadge = 'แยก CuSO₄ ด้วยขั้วเฉื่อย';
+                    nanoAn = 'แอโนด (+) ← H₂O';
+                }
+            } else if (sol === 'AgNO3') {
+                cathodeEq = 'Ag⁺(aq) + e⁻ → Ag(s)';
+                cathodeFx = 'coat_ag';
+                nanoCat = 'Ag⁺ → แคโทด (-)';
+                if (spoonCorroded) {
+                    eMin = 0.3;
+                    netEq = 'Fe(s) + 2Ag⁺(aq) → Fe²⁺(aq) + 2Ag(s)';
+                    obs = 'ช้อนเหล็กกร่อนที่แอโนด (+)! ต้องสลับช้อนไปไว้ที่แคโทด (-)';
+                    statusBadge = '⚠️ ช้อนเหล็กกร่อน!';
+                    nanoAn = 'แอโนด (+) ← NO₃⁻';
+                } else if (anodeElec === 'Ag') {
+                    eMin = 0.3;
+                    anodeEq = 'Ag(s) → Ag⁺(aq) + e⁻';
+                    anodeFx = 'dissolve_ag';
+                    netEq = 'Ag(แอโนด) → Ag(แคโทด) [ชุบโลหะเงิน]';
+                    obs = cathodeElec === 'Spoon'
+                        ? 'ชุบช้อนเงินสำเร็จ! แท่งเงินค่อยๆ ละลาย และช้อนเหล็กที่แคโทด (-) ถูกเคลือบด้วยเงินเงางาม'
+                        : 'โลหะเงินจากแอโนด (+) ละลายไปเคลือบที่แคโทด (-)';
+                    statusBadge = cathodeElec === 'Spoon' ? 'กำลังชุบเงินสำเร็จ ✨' : 'ชุบด้วยเงิน (Ag)';
+                    nanoAn = 'Ag ละลายเป็น Ag⁺';
+                } else if (anodeElec === 'Cu' || anodeElec === 'ImpureCu') {
+                    eMin = 0.3;
+                    anodeEq = 'Cu(s) → Cu²⁺(aq) + 2e⁻';
+                    anodeFx = anodeElec === 'ImpureCu' ? 'dissolve_impure' : 'dissolve_cu';
+                    netEq = 'Cu(s) + 2Ag⁺(aq) → Cu²⁺(aq) + 2Ag(s)';
+                    obs = 'โลหะเงินเคลือบที่แคโทด (-) แต่แท่ง Cu ที่แอโนดละลายลงสารละลาย';
+                    statusBadge = 'เคลือบเงิน (แอโนด Cu ละลาย)';
+                    nanoAn = 'Cu ละลายเป็น Cu²⁺';
+                } else {
+                    eMin = 0.5;
+                    anodeEq = '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻';
+                    anodeFx = 'gas_o2';
+                    netEq = '4Ag⁺(aq) + 2H₂O(l) → 4Ag(s) + O₂(g) + 4H⁺(aq)';
+                    obs = 'เกิดโลหะเงิน (Ag) เคลือบที่แคโทด (-) และฟองแก๊ส O₂(g) ที่แอโนด (+)';
+                    statusBadge = 'แยก AgNO₃ ด้วยขั้วเฉื่อย';
+                    nanoAn = 'แอโนด (+) ← H₂O';
+                }
+            }
+
+            const running = e.powerOn && e.voltage >= eMin;
+            return {
+                running, eMin, anodeElec, cathodeElec,
+                anodeEq, cathodeEq, netEq, obs, statusBadge,
+                anodeFx, cathodeFx, spoonCorroded, waterCompete,
+                nanoCat, nanoAn, nanoWaterTxt
+            };
+        }
+
+        function updateElectrolytic() {
+            const e = state.elec;
+            const res = computeElectrolyticChemistry();
+            e.lastResult = res;
+
+            // Power Button & Readout
+            const pBtn = document.getElementById('e-power-btn');
+            const pDot = document.getElementById('e-power-dot');
+            const pLbl = document.getElementById('e-power-label');
+            if (e.powerOn) {
+                pBtn.className = 'btn-press px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow-md shadow-emerald-900/40';
+                pDot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
+                pLbl.textContent = 'เปิดไฟ DC';
+            } else {
+                pBtn.className = 'btn-press px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-slate-800 border border-slate-700 text-slate-400';
+                pDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                pLbl.textContent = 'ปิดไฟ DC';
+            }
+            document.getElementById('e-volt-readout').textContent = e.voltage.toFixed(1) + ' V';
+            document.getElementById('e-svg-volt').textContent = e.powerOn ? `${e.voltage.toFixed(1)} V DC` : 'OFF';
+            document.getElementById('e-svg-volt').setAttribute('fill', e.powerOn ? '#fbbf24' : '#64748b');
+
+            // Polarity Visuals (Red = Anode +, Blue = Cathode -)
+            const setPol = (isLeftAnode) => {
+                document.getElementById('e-term-left-bg').setAttribute('fill', isLeftAnode ? '#dc2626' : '#2563eb');
+                document.getElementById('e-term-left-txt').textContent = isLeftAnode ? '+' : '−';
+                document.getElementById('e-term-right-bg').setAttribute('fill', isLeftAnode ? '#2563eb' : '#dc2626');
+                document.getElementById('e-term-right-txt').textContent = isLeftAnode ? '−' : '+';
+
+                document.getElementById('e-wire-l-line').setAttribute('stroke', isLeftAnode ? '#ef4444' : '#3b82f6');
+                document.getElementById('e-wire-r-line').setAttribute('stroke', isLeftAnode ? '#3b82f6' : '#ef4444');
+
+                // Badges inside SVG
+                const lBg = document.getElementById('e-left-badge-bg'), lTx = document.getElementById('e-left-badge-txt');
+                const rBg = document.getElementById('e-right-badge-bg'), rTx = document.getElementById('e-right-badge-txt');
+                if (isLeftAnode) {
+                    lBg.setAttribute('fill', '#7f1d1d'); lBg.setAttribute('stroke', '#ef4444'); lTx.setAttribute('fill', '#fecaca'); lTx.textContent = 'แอโนด (+) • ออกซิเดชัน';
+                    rBg.setAttribute('fill', '#1e3a8a'); rBg.setAttribute('stroke', '#3b82f6'); rTx.setAttribute('fill', '#bfdbfe'); rTx.textContent = 'แคโทด (-) • รีดักชัน';
+                } else {
+                    lBg.setAttribute('fill', '#1e3a8a'); lBg.setAttribute('stroke', '#3b82f6'); lTx.setAttribute('fill', '#bfdbfe'); lTx.textContent = 'แคโทด (-) • รีดักชัน';
+                    rBg.setAttribute('fill', '#7f1d1d'); rBg.setAttribute('stroke', '#ef4444'); rTx.setAttribute('fill', '#fecaca'); rTx.textContent = 'แอโนด (+) • ออกซิเดชัน';
+                }
+
+                // Selector Chips
+                const lChip = document.getElementById('e-left-pol-chip');
+                const rChip = document.getElementById('e-right-pol-chip');
+                lChip.textContent = isLeftAnode ? 'แอโนด (+)' : 'แคโทด (-)';
+                lChip.className = isLeftAnode ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300' : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300';
+                rChip.textContent = isLeftAnode ? 'แคโทด (-)' : 'แอโนด (+)';
+                rChip.className = isLeftAnode ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300' : 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300';
+            };
+            setPol(e.leftIsAnode);
+
+            // Solution Visual
+            const solInfo = ELEC_SOLUTIONS[e.solution];
+            document.getElementById('e-solution-fill').setAttribute('fill', solInfo.fill);
+            document.getElementById('e-sol-label').textContent = solInfo.label;
+
+            // Render Left & Right Electrodes SVG
+            const leftFx = res.running ? (e.leftIsAnode ? res.anodeFx : res.cathodeFx) : 'none';
+            const rightFx = res.running ? (e.leftIsAnode ? res.cathodeFx : res.anodeFx) : 'none';
+            renderElectrodeSVG(document.getElementById('e-left-elec-group'), e.leftElec, leftFx);
+            renderElectrodeSVG(document.getElementById('e-right-elec-group'), e.rightElec, rightFx);
+
+            // Render Bubbles / FX
+            renderElecEffects(document.getElementById('e-left-fx'), 125, leftFx);
+            renderElecEffects(document.getElementById('e-right-fx'), 295, rightFx);
+
+            // Anode Mud Pile
+            const mudG = document.getElementById('e-anode-mud');
+            if (res.running && res.anodeFx === 'dissolve_impure') {
+                const mudX = e.leftIsAnode ? 125 : 295;
+                document.getElementById('e-mud-pile').setAttribute('cx', mudX);
+                document.getElementById('e-mud-label').setAttribute('x', mudX);
+                mudG.setAttribute('opacity', '1');
+            } else {
+                mudG.setAttribute('opacity', '0');
+            }
+
+            // Electrons Animation (DC forces e- from (-) to Cathode, pulls from Anode to (+))
+            const eBox = document.getElementById('e-electrons');
+            eBox.innerHTML = '';
+            if (res.running) {
+                const dur = Math.max(1.2, 2.8 - e.voltage * 0.25).toFixed(2) + 's';
+                if (e.leftIsAnode) {
+                    spawnElectrons(eBox, '#e-wire-left-up', dur, 3, '#facc15');
+                    spawnElectrons(eBox, '#e-wire-right-down', dur, 3, '#38bdf8');
+                } else {
+                    spawnElectrons(eBox, '#e-wire-right-up', dur, 3, '#facc15');
+                    spawnElectrons(eBox, '#e-wire-left-down', dur, 3, '#38bdf8');
+                }
+            }
+
+            // Nano-Vision Overlay
+            const nanoG = document.getElementById('e-nano-overlay');
+            if (state.nanoVision && res.running) {
+                nanoG.setAttribute('opacity', '1');
+                document.getElementById('e-nano-cation').textContent = res.nanoCat;
+                document.getElementById('e-nano-anion').textContent = res.nanoAn;
+                const wBadge = document.getElementById('e-nano-water-badge');
+                if (res.waterCompete) {
+                    wBadge.setAttribute('opacity', '1');
+                    document.getElementById('e-nano-water-txt').textContent = res.nanoWaterTxt;
+                } else {
+                    wBadge.setAttribute('opacity', '0');
+                }
+            } else {
+                nanoG.setAttribute('opacity', '0');
+            }
+
+            // Warning Banner (Mishap or Low Voltage)
+            const warn = document.getElementById('e-warn-banner');
+            const w1 = document.getElementById('e-warn-line1');
+            const w2 = document.getElementById('e-warn-line2');
+            if (e.powerOn && e.voltage < res.eMin) {
+                warn.setAttribute('opacity', '1');
+                w1.textContent = `⚡ แรงดันไฟยังไม่ถึงเกณฑ์ขั้นต่ำ (ต้องการอย่างน้อย ${res.eMin.toFixed(1)} V)`;
+                w2.textContent = 'ลองเลื่อนแถบปรับแรงดันไฟ DC ให้สูงขึ้นเพื่อเริ่มปฏิกิริยา';
+            } else if (res.running && res.spoonCorroded) {
+                warn.setAttribute('opacity', '1');
+                w1.textContent = '⚠️ ช้อนเหล็กกร่อน! ต่อช้อนไว้ที่ขั้วแอโนด (+) ซึ่งเกิดออกซิเดชัน';
+                w2.textContent = 'กดปุ่ม "สลับขั้ว +/-" เพื่อให้ช้อนไปอยู่ที่ขั้วแคโทด (-)';
+            } else {
+                warn.setAttribute('opacity', '0');
+            }
+
+            // Live Report
+            const act = document.getElementById('e-report-active');
+            const inact = document.getElementById('e-report-inactive');
+            const badge = document.getElementById('e-report-badge');
+            if (!res.running) {
+                act.classList.add('hidden'); inact.classList.remove('hidden');
+                badge.textContent = e.powerOn ? 'แรงดันไม่พอ' : 'ปิดไฟ DC';
+                badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+                document.getElementById('e-rep-inactive-msg').textContent = !e.powerOn
+                    ? 'แหล่งจ่ายไฟ DC ปิดอยู่ กดปุ่ม "เปิดไฟ DC" เพื่อเริ่มการทดลอง'
+                    : `แรงดันไฟฟ้าปัจจุบัน (${e.voltage.toFixed(1)} V) ต่ำกว่าเกณฑ์ขั้นต่ำ (${res.eMin.toFixed(1)} V) จึงยังไม่เกิดปฏิกิริยา`;
+            } else {
+                act.classList.remove('hidden'); inact.classList.add('hidden');
+                badge.textContent = res.statusBadge;
+                badge.className = res.spoonCorroded
+                    ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30'
+                    : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                document.getElementById('e-rep-anode').textContent = res.anodeEq;
+                document.getElementById('e-rep-cathode').textContent = res.cathodeEq;
+                document.getElementById('e-rep-net').textContent = res.netEq;
+                document.getElementById('e-rep-obs').textContent = '🔍 สังเกตผล: ' + res.obs;
+                document.getElementById('e-rep-emin').textContent = `≥ ${res.eMin.toFixed(1)} V`;
+            }
+        }
+
+        // Draw Electrode SVG (including actual Spoon & Impure Cu)
+        function renderElectrodeSVG(group, type, fx) {
+            group.innerHTML = '';
+            const isThin = fx.startsWith('dissolve');
+            const isCorrode = fx === 'corrode';
+            const coatColor = fx === 'coat_ag' ? '#f8fafc' : (fx === 'coat_cu' ? '#d97706' : null);
+
+            if (type === 'Spoon') {
+                // Actual SVG Iron Spoon
+                const fill = coatColor ? coatColor : '#64748b';
+                const stroke = coatColor ? '#ffffff' : '#cbd5e1';
+                const cls = isCorrode ? 'corrode-anim' : '';
+                group.innerHTML = `
+                    <g class="${cls}">
+                        <rect x="-3" y="2" width="6" height="58" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+                        <ellipse cx="0" cy="74" rx="13" ry="20" fill="${fill}" stroke="${stroke}" stroke-width="${coatColor ? 2.5 : 1.5}"/>
+                        <ellipse cx="-3" cy="70" rx="5" ry="10" fill="#ffffff" opacity="${coatColor === '#f8fafc' ? '0.55' : '0.18'}"/>
+                        <text x="0" y="77" fill="#0f172a" font-size="8.5" font-weight="800" text-anchor="middle">ช้อน</text>
+                    </g>`;
+                return;
+            }
+
+            let fill = '#334155', stroke = '#64748b', txtColor = '#f8fafc', label = 'C';
+            if (type === 'Ag') { fill = '#e2e8f0'; stroke = '#ffffff'; txtColor = '#0f172a'; label = 'Ag'; }
+            else if (type === 'Cu') { fill = '#d97706'; stroke = '#fbbf24'; txtColor = '#0f172a'; label = 'Cu'; }
+            else if (type === 'ImpureCu') { fill = '#92400e'; stroke = '#d97706'; txtColor = '#fef3c7'; label = 'Cu*'; }
+
+            const w = isThin ? 16 : 22;
+            const x = -w / 2;
+            let html = `<rect x="${x}" y="2" width="${w}" height="92" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
+
+            // Impure Cu dark speckles
+            if (type === 'ImpureCu') {
+                html += `<circle cx="-3" cy="48" r="2" fill="#1e293b"/><circle cx="4" cy="60" r="2.2" fill="#1e293b"/><circle cx="-2" cy="75" r="1.8" fill="#1e293b"/><circle cx="3" cy="84" r="2" fill="#1e293b"/>`;
+            }
+
+            // Coating overlay when plating on rod
+            if (coatColor) {
+                html += `<rect x="${x - 2.5}" y="33" width="${w + 5}" height="62" rx="4" fill="none" stroke="${coatColor}" stroke-width="3.5" opacity="0.9"/>`;
+            }
+
+            html += `<text x="0" y="26" fill="${txtColor}" font-size="10.5" font-weight="800" text-anchor="middle">${label}</text>`;
+            group.innerHTML = html;
+        }
+
+        // Render Bubbles / Globules / Falling Mud
+        function renderElecEffects(group, cx, fx) {
+            group.innerHTML = '';
+            if (fx === 'gas_h2' || fx === 'gas_o2' || fx === 'gas_cl2') {
+                const color = fx === 'gas_cl2' ? '#86efac' : (fx === 'gas_h2' ? '#e0f2fe' : '#bae6fd');
+                const count = fx === 'gas_h2' ? 7 : 5;
+                for (let i = 0; i < count; i++) {
+                    const dx = (i % 2 === 0 ? -1 : 1) * (12 + (i * 3) % 10);
+                    const cy = 195 + (i % 3) * 8;
+                    const delay = (i * 0.25).toFixed(2) + 's';
+                    group.innerHTML += `<circle cx="${cx + dx}" cy="${cy}" r="${2.5 + (i % 2)}" fill="${color}" opacity="0.85" class="bubble-anim" style="animation-delay:${delay}"/>`;
+                }
+            } else if (fx === 'glob_na') {
+                group.innerHTML = `
+                    <circle cx="${cx - 12}" cy="192" r="4.5" fill="#e2e8f0" stroke="#ffffff" stroke-width="1"/>
+                    <circle cx="${cx + 12}" cy="178" r="3.5" fill="#e2e8f0" stroke="#ffffff" stroke-width="1"/>
+                    <circle cx="${cx - 10}" cy="166" r="3" fill="#e2e8f0" stroke="#ffffff" stroke-width="1"/>`;
+            } else if (fx === 'dissolve_impure') {
+                for (let i = 0; i < 4; i++) {
+                    const dx = -6 + i * 4;
+                    const delay = (i * 0.5).toFixed(2) + 's';
+                    group.innerHTML += `<circle cx="${cx + dx}" cy="195" r="2.2" fill="#334155" class="mud-anim" style="animation-delay:${delay}"/>`;
+                }
+            } else if (fx === 'corrode') {
+                group.innerHTML = `<text x="${cx}" y="175" fill="#fca5a5" font-size="9" font-weight="700" text-anchor="middle">Fe²⁺ ละลาย!</text>`;
+            }
+        }
+
+        /* =================================================================
+           7. MISSION SYSTEM (SHARED FOR BOTH MODES)
+        ================================================================= */
+        function getActiveMissionData() {
+            if (state.mainMode === 'galvanic') {
+                return { list: GALV_MISSIONS, idx: state.galv.missionIdx, completed: state.galv.completed };
+            }
+            return { list: ELEC_MISSIONS, idx: state.elec.missionIdx, completed: state.elec.completed };
+        }
+
+        function renderMissionPanel() {
+            const { list, idx, completed } = getActiveMissionData();
+            const m = list[idx];
+            document.getElementById('mission-badge').textContent = `ด่าน ${m.id}/${list.length}`;
+            document.getElementById('mission-title').textContent = m.title;
+            document.getElementById('mission-desc').textContent = m.desc;
+            document.getElementById('hint-text').textContent = m.hint;
+            document.getElementById('hint-box').classList.add('hidden');
+
+            document.getElementById('btn-prev-mission').disabled = idx === 0;
+            document.getElementById('btn-next-mission').disabled = idx === list.length - 1;
+
+            const stars = document.getElementById('mission-stars');
+            stars.innerHTML = '';
+            list.forEach(item => {
+                const s = document.createElement('span');
+                s.textContent = completed.has(item.id) ? '★' : '☆';
+                s.className = completed.has(item.id) ? 'text-amber-400' : 'text-slate-600';
+                stars.appendChild(s);
+            });
+        }
+
+        function prevMission() {
+            if (state.mainMode === 'galvanic' && state.galv.missionIdx > 0) {
+                state.galv.missionIdx--;
+                if (GALV_MISSIONS[state.galv.missionIdx].onStart) GALV_MISSIONS[state.galv.missionIdx].onStart();
+            } else if (state.mainMode === 'electrolytic' && state.elec.missionIdx > 0) {
+                state.elec.missionIdx--;
+            }
+            renderMissionPanel();
+        }
+
+        function nextMission() {
+            if (state.mainMode === 'galvanic' && state.galv.missionIdx < GALV_MISSIONS.length - 1) {
+                state.galv.missionIdx++;
+                if (GALV_MISSIONS[state.galv.missionIdx].onStart) GALV_MISSIONS[state.galv.missionIdx].onStart();
+            } else if (state.mainMode === 'electrolytic' && state.elec.missionIdx < ELEC_MISSIONS.length - 1) {
+                state.elec.missionIdx++;
+            }
+            renderMissionPanel();
+        }
+
+        function toggleHint() {
+            document.getElementById('hint-box').classList.toggle('hidden');
+        }
+
+        function checkCurrentMission() {
+            const { list, idx, completed } = getActiveMissionData();
+            const m = list[idx];
+            let passed = false;
+
+            if (state.mainMode === 'galvanic') {
+                passed = m.check(state.galv);
+            } else {
+                passed = m.check(state.elec, state.elec.lastResult);
+            }
+
+            const icon = document.getElementById('fb-icon');
+            const title = document.getElementById('fb-title');
+            const msg = document.getElementById('fb-message');
+            const sum = document.getElementById('fb-summary');
+            const nextBtn = document.getElementById('fb-next-btn');
+
+            if (passed) {
+                completed.add(m.id);
+                renderMissionPanel();
+                updateProgressPills();
+                icon.textContent = '🎉';
+                icon.className = 'w-14 h-14 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl bg-emerald-500/20 border border-emerald-500/40';
+                title.textContent = `ผ่านด่านที่ ${m.id} สำเร็จ!`;
+                msg.textContent = 'การทดลองของคุณถูกต้องตามหลักเคมีไฟฟ้า';
+                sum.textContent = '📚 สรุปความรู้: ' + m.summary;
+                sum.classList.remove('hidden');
+                if (idx < list.length - 1) nextBtn.classList.remove('hidden');
+                else nextBtn.classList.add('hidden');
+            } else {
+                icon.textContent = '🧪';
+                icon.className = 'w-14 h-14 mx-auto mb-3 rounded-full flex items-center justify-center text-3xl bg-amber-500/20 border border-amber-500/40';
+                title.textContent = 'ยังไม่ตรงตามเป้าหมาย';
+                sum.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+
+                if (state.mainMode === 'galvanic') {
+                    msg.textContent = !state.galv.saltBridge
+                        ? 'ลืมใส่สะพานเกลือ (KNO₃) ทำให้วงจรเปิด ลองใส่สะพานเกลือแล้วตรวจใหม่นะ!'
+                        : `ตอนนี้ได้ค่า E°cell = ${state.galv.eCell.toFixed(2)} V ลองปรับคู่โลหะหรือดูคำใบ้เพิ่มเติมได้เลย`;
+                } else {
+                    const res = state.elec.lastResult;
+                    if (!state.elec.powerOn) msg.textContent = 'ยังไม่ได้เปิดไฟ DC! กดปุ่ม "เปิดไฟ DC" ก่อนตรวจสอบภารกิจ';
+                    else if (state.elec.voltage < res.eMin) msg.textContent = `แรงดันไฟ (${state.elec.voltage.toFixed(1)} V) ยังไม่ถึงเกณฑ์ขั้นต่ำ (${res.eMin.toFixed(1)} V) ลองเพิ่มแรงดันไฟดูนะ`;
+                    else if (res.spoonCorroded) msg.textContent = 'ช้อนเหล็กกร่อนเพราะต่อไว้ที่แอโนด (+) ลองกด "สลับขั้ว +/-" ให้ช้อนอยู่ที่แคโทด (-)';
+                    else msg.textContent = 'อุปกรณ์หรือสารละลายยังไม่ตรงกับโจทย์ ลองตรวจสอบขั้วแอโนด (+), แคโทด (-) และสารละลาย หรือกดดูคำใบ้ได้เลย!';
+                }
+            }
+            openModal('feedback-modal');
+        }
+
+        function goNextFromModal() {
+            closeModal('feedback-modal');
+            nextMission();
+        }
+
+        function updateProgressPills() {
+            document.getElementById('galv-progress-pill').textContent = `${state.galv.completed.size}/${GALV_MISSIONS.length}`;
+            document.getElementById('elec-progress-pill').textContent = `${state.elec.completed.size}/${ELEC_MISSIONS.length}`;
+        }
+
+        /* =================================================================
+           8. HELPERS
+        ================================================================= */
+        function spawnElectrons(container, pathHref, dur, count, color) {
+            for (let i = 0; i < count; i++) {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                c.setAttribute('r', '4'); c.setAttribute('fill', color);
+                const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                t.setAttribute('y', '2.4'); t.setAttribute('fill', '#020617');
+                t.setAttribute('font-size', '6.2'); t.setAttribute('font-weight', '800');
+                t.setAttribute('text-anchor', 'middle'); t.textContent = 'e⁻';
+
+                const anim = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+                anim.setAttribute('dur', dur); anim.setAttribute('repeatCount', 'indefinite');
+                anim.setAttribute('begin', `-${(i * (parseFloat(dur) / count)).toFixed(2)}s`);
+                const mp = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
+                mp.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', pathHref);
+                anim.appendChild(mp);
+                g.appendChild(c); g.appendChild(t); g.appendChild(anim);
+                container.appendChild(g);
+            }
+        }
+
+        function fmtE0(v) { return (v >= 0 ? '+' : '') + v.toFixed(2); }
+
+        function openModal(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
